@@ -91,7 +91,7 @@ a plain lanczos enlargement instead left the result blurry: Z-Image at strength 
 given. CFG 1 (Turbo is distilled; higher looked the same and was
 slower), 15 steps, 896 px tiles, "4k uhd" as the prompt suffix.
 
-### Nano Banana (`nano_banana_2_1`, `nano_banana_pro`, `nano_banana_pro_flash`)
+### Nano Banana (`nano_banana_2_1`, `nano_banana_pro`, `nano_banana_2`)
 
 PS Canvas → Magnific Nano Banana → PS Output with `mask_as` "layer mask". The node sends each result to
 the panel as soon as Magnific finishes it, and puts it back where it came from: Nano Banana scales its

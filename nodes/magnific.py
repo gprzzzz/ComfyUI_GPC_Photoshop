@@ -31,12 +31,13 @@ WIDE_RATIOS = RATIOS + ["1:4", "4:1", "1:8", "8:1"]
 # base64 too). path: create endpoint (status is path/<task id>); any_ratio: "auto"
 # keeps ratios outside the list; flat_price: 1K costs the same as 2K, so "auto"
 # always takes 2K. (Credits per result, 2026-10-29: 2.1 50 / 65 / 145 at 1K / 2K /
-# 4K; Pro and Pro Flash 75 / 75 / 150.) The original Nano Banana (2.5) is left out:
-# it has no resolution setting.
+# 4K; Pro and Nano Banana 2 75 / 75 / 150.) The original Nano Banana (2.5) is left out:
+# it has no resolution setting. Names are the ones Magnific's site shows: its "Nano
+# Banana 2" is the API's Nano Banana Pro Flash.
 MODELS = {
     "Nano Banana 2.1": {"path": "/v1/ai/text-to-image/nano-banana-2-1", "ratios": WIDE_RATIOS, "thinking": True, "any_ratio": True},
     "Nano Banana Pro": {"path": "/v1/ai/text-to-image/nano-banana-pro", "ratios": RATIOS, "flat_price": True},
-    "Nano Banana Pro Flash": {"path": "/v1/ai/text-to-image/nano-banana-pro-flash", "ratios": RATIOS, "flat_price": True},
+    "Nano Banana 2": {"path": "/v1/ai/text-to-image/nano-banana-pro-flash", "ratios": RATIOS, "flat_price": True},
 }
 RESOLUTIONS = ["auto", "1K", "2K", "4K"]
 THINKING = ["default", "minimal", "medium", "high"]
@@ -240,7 +241,7 @@ class GPCMagnificNanoBanana:
                 "image": ("IMAGE",),
                 "prompt": ("STRING", {"default": "", "multiline": True}),
                 "model": (list(MODELS), {"default": "Nano Banana 2.1"}),
-                "resolution": (RESOLUTIONS, {"default": "auto", "tooltip": "auto: 2K where it costs the same as 1K (Pro, Pro Flash); else 1K for a crop up to about 1 MP, and 2K above."}),
+                "resolution": (RESOLUTIONS, {"default": "auto", "tooltip": "auto: 2K where it costs the same as 1K (Pro, Nano Banana 2); else 1K for a crop up to about 1 MP, and 2K above."}),
                 "batch": ("INT", {"default": 1, "min": 1, "max": 4, "tooltip": "Results per run; each one costs credits."}),
                 "thinking": (THINKING, {"default": "default", "tooltip": "Nano Banana 2.1 only: more thinking for complex prompts, same price."}),
             },

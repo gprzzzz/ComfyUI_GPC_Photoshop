@@ -32,7 +32,7 @@ def test_ratio_and_resolution(pkg):
     assert m.pick_resolution(1024, 1024, "auto", "Nano Banana 2.1") == "1K"
     assert m.pick_resolution(1400, 1000, "auto", "Nano Banana 2.1") == "2K"
     assert m.pick_resolution(3000, 3000, "auto", "Nano Banana 2.1") == "2K"
-    assert m.pick_resolution(500, 500, "auto", "Nano Banana Pro Flash") == "2K", "1K costs the same there"
+    assert m.pick_resolution(500, 500, "auto", "Nano Banana 2") == "2K", "1K costs the same there"
     assert m.pick_resolution(500, 500, "4K", "Nano Banana 2.1") == "4K"
 
 
@@ -128,7 +128,7 @@ def test_generate_needs_a_prompt(pkg):
 def test_templates_use_their_model_and_the_magnific_tab(pkg):
     m = magnific(pkg)
     seen = set()
-    for name in ("nano_banana_2_1", "nano_banana_pro", "nano_banana_pro_flash"):
+    for name in ("nano_banana_2_1", "nano_banana_pro", "nano_banana_2"):
         with open(os.path.join(TEMPLATES, name + ".json"), encoding="utf-8") as f:
             t = json.load(f)
         node = next(n for n in t.values() if n["class_type"] == "GPC_Magnific_NanoBanana")

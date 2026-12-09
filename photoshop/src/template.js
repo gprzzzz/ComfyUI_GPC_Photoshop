@@ -109,7 +109,7 @@ function fitRatio(crop, doc, ratios) {
 }
 
 // Models whose 1K costs the same as 2K: "auto" always takes 2K for them.
-const FLAT_PRICE = ["Nano Banana Pro", "Nano Banana Pro Flash"];
+const FLAT_PRICE = ["Nano Banana Pro", "Nano Banana 2"];
 
 // 1K or 2K, as the Nano Banana node picks it for "auto": 2K where it costs the
 // same, else 1K up to about 1 MP.

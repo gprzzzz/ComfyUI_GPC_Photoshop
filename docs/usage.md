@@ -116,13 +116,13 @@ Edits with Google's Nano Banana models through your Magnific API key (see the
 | --- | --- | --- |
 | `nano_banana_2_1` | Nano Banana 2.1, the newest | 50 at 1K, 65 at 2K |
 | `nano_banana_pro` | Nano Banana Pro | 75 |
-| `nano_banana_pro_flash` | Nano Banana Pro Flash ("Nano Banana 2" on Magnific's site), the fastest | 75 |
+| `nano_banana_2` | Nano Banana 2, the fastest (the API calls it Pro Flash) | 75 |
 
 What happens when you click **Edit selection**:
 
 1. The area grows to the nearest aspect ratio Nano Banana makes (1:1, 3:2, 16:9, …), so you don't have
    to match ratios yourself.
-2. It's sent at **1K** or **2K**: Pro and Pro Flash always use 2K (their 1K costs the same); 2.1 uses 1K
+2. It's sent at **1K** or **2K**: Pro and Nano Banana 2 always use 2K (their 1K costs the same); 2.1 uses 1K
    for areas up to about a megapixel, else 2K. The progress line says which.
 3. Results arrive **one by one** as Magnific finishes them, typically 15 seconds to a few minutes each.
 4. Each result is placed as a **smart object** holding Nano Banana's whole frame at full resolution,
