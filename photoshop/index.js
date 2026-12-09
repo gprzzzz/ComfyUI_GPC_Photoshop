@@ -460,7 +460,7 @@ function setBusy(busy, fraction = 0, text = "") {
   // server to stop, and a button that does nothing is worse than no button.
   show($("cancel"), (busy && !!state.runId) || !!state.limbo);
   renderEffects(busy, fraction, text);
-  $("bar").style.width = busy ? Math.round(fraction * 100) + "%" : "0";
+  $("bar").style.transform = `scaleX(${busy ? fraction : 0})`;
   if (busy) $("generateLabel").textContent = text;
   else if (state.limbo) $("generateLabel").textContent = limboText();
   else $("generateLabel").innerHTML = `${idleLabel()} <span class="kbd">Ctrl+Enter</span>`;
@@ -661,7 +661,7 @@ function renderEffects(busy = state.busy, fraction = 0, text = "") {
     // A stopped job still in ComfyUI's queue blocks new ones, same as the main button.
     button.disabled = (busy || !!state.limbo) && !running;
     button.classList.toggle("busy", running);
-    button.querySelector(".fill").style.width = running ? Math.round(fraction * 100) + "%" : "0";
+    button.querySelector(".fill").style.transform = `scaleX(${running ? fraction : 0})`;
     button.querySelector(".label").textContent = running ? text : state.limbo && state.limbo.effect === effect ? limboText() : effect.label;
     // Like the main Stop: only once ComfyUI has the job, and still there while it lets go.
     show(cancel, (running && !!state.runId) || (!!state.limbo && state.limbo.effect === effect));
@@ -874,7 +874,8 @@ function keepStack(job, index) {
         layerId = await placeStack(job, index, job.name);
       }
       await ps.bake(job.docId, layerId, job.name, true);
-      job.thumbs.forEach((t) => t.classList.add("kept"));
+      // The layer holds every result, but it shows this one: only its ★ lights up.
+      job.thumbs[index].classList.add("kept");
     } catch (e) {
       message(e.message, true);
     }

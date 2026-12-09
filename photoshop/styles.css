@@ -338,9 +338,12 @@ textarea.secondary {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 0;
+  width: 100%;
   background: var(--accent);
-  transition: width 0.25s ease-out;
+  /* Scaled, not resized: a transform animates without re-laying out the panel. */
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease-out;
 }
 
 .primary .label {
