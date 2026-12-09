@@ -42,16 +42,39 @@ class FakeRefine:
 
     def __call__(self, model, positive, negative, vae, tile, hint, weight, *rest):
         self.seen.append((tile.shape, hint.shape, weight.shape))
+        self.bars.append(rest[-2:])  # (bar, steps done before this tile)
         return torch.full_like(tile[:, :, :, :3], self.values[len(self.seen) - 1])
+
+    bars = None
+
+
+class FakeBar:
+    def __init__(self, total):
+        self.total = total
+
+
+@pytest.fixture(autouse=True)
+def fake_bar(monkeypatch):
+    import comfy.utils
+
+    monkeypatch.setattr(comfy.utils, "ProgressBar", FakeBar, raising=False)
 
 
 def refine(tiles, image, values, **kw):
     node = tiles.GPCPSTiledRefine()
     fake = FakeRefine(node, values)
-    args = dict(model=None, positive=None, negative=None, vae=None, image=image, noise=None, sampler=None, sigmas=None, cfg=1.5,
-                tile_size=896, padding=48, blending=24, multiple=16)
+    fake.bars = []
+    args = dict(model=None, positive=None, negative=None, vae=None, image=image, noise=None, sampler=None, sigmas=torch.zeros(5),
+                cfg=1.5, tile_size=896, padding=48, blending=24, multiple=16)
     args.update(kw)
     return node.refine(**args)[0], fake
+
+
+def test_one_progress_bar_for_every_tile(tiles):
+    _, fake = refine(tiles, torch.zeros(1, 1088, 1920, 3), [0.3, 0.7])  # two tiles of 4 steps
+    (bar, first), (same, second) = fake.bars
+    assert bar is same and bar.total == 8
+    assert (first, second) == (0, 4)
 
 
 def test_every_pixel_comes_from_a_refined_tile(tiles):

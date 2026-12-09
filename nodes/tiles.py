@@ -108,21 +108,28 @@ class GPCPSTiledRefine:
             from .markers import resize_image
 
             control = resize_image(control, image.shape[2], image.shape[1])
+        import comfy.utils
+
         out = image[:, :, :, :3].clone()
         h, w = out.shape[1:3]
-        for t in layout(w, h, tile_size, padding):
+        tiles = layout(w, h, tile_size, padding)
+        # One bar for the whole image, not one that refills for every tile.
+        steps = sigmas.shape[-1] - 1
+        bar = comfy.utils.ProgressBar(len(tiles) * steps)
+        for n, t in enumerate(tiles):
             (x0, x1, _, _), (y0, y1, _, _) = t["x"], t["y"]
             weight = tile_weight(t, blending).to(out.device)
             tile = out[:, y0:y1, x0:x1]
             hint = control[:, y0:y1, x0:x1, :3]
             refined = self.sample_tile(model, positive, negative, vae, tile, hint, weight, noise, sampler, sigmas, cfg, multiple,
-                                       model_patch, control_strength)
+                                       model_patch, control_strength, bar, n * steps)
             out[:, y0:y1, x0:x1] = tile * (1 - weight[None, :, :, None]) + refined * weight[None, :, :, None]
         return (out.clamp(0, 1),)
 
     def sample_tile(self, model, positive, negative, vae, tile, hint, weight, noise, sampler, sigmas, cfg, multiple,
-                    model_patch, control_strength):
-        """One tile through img2img sampling, as SamplerCustomAdvanced with a CFG guider would."""
+                    model_patch, control_strength, bar, done):
+        """One tile through img2img sampling, as SamplerCustomAdvanced with a CFG guider would.
+        Progress goes to ``bar``, after the ``done`` steps of earlier tiles."""
         import comfy.samplers
         import latent_preview
 
@@ -138,7 +145,12 @@ class GPCPSTiledRefine:
         guider = comfy.samplers.CFGGuider(model)
         guider.set_conds(positive, negative)
         guider.set_cfg(cfg)
-        callback = latent_preview.prepare_callback(guider.model_patcher, sigmas.shape[-1] - 1, {})
+        previewer = latent_preview.get_previewer(guider.model_patcher.load_device, guider.model_patcher.model.latent_format)
+
+        def callback(step, x0, x, total_steps):
+            preview = previewer.decode_latent_to_preview_image("JPEG", x0) if previewer else None
+            bar.update_absolute(done + step + 1, None, preview)
+
         samples = guider.sample(noise.generate_noise({"samples": latent}), latent, sampler, sigmas,
                                 denoise_mask=mask.movedim(-1, 1), callback=callback, seed=noise.seed)
         decoded = vae.decode(samples)
