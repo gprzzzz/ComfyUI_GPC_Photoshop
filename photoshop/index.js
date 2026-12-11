@@ -502,44 +502,57 @@ async function generate() {
     const locked = $("lockSeed").getAttribute("aria-pressed") === "true";
     const seed = locked ? Number($("seed").value) : Math.floor(Math.random() * 2 ** 32);
     $("seed").value = seed;
-    const prompt = build(state.template, {
-      values: state.values,
-      seed,
-      canvas: { image: toBase64(canvas.image), mask: toBase64(canvas.mask) },
-      references,
-    });
+    // A Batch the template doesn't read means one run per result, seeds counting up.
+    const runs = state.info.runs ? Math.round(state.values[state.info.runs.id] ?? state.info.runs.value) : 1;
 
     // Tiled runs take about a minute; say so, so a slow bar doesn't look stuck.
     // Magnific runs say which size they're paying for.
     const size = banana ? magnificResolution(crop, banana.resolution, banana.model) : "";
-    const doing = tiled ? "Generating · tiled" : banana ? `Waiting for Magnific${size ? " · " + size : ""}` : "Generating";
-    setBusy(true, 0, tiled ? "Queued · tiled, about a minute" : banana ? doing + "…" : "Queued…");
-    const id = await state.client.queue(prompt);
-    state.runId = id;
-    state.runClient = state.client;
-    show($("cancel"), true); // ComfyUI owns the job now, so it can be stopped
-    // Nano Banana results are larger than the crop: keep them as smart objects.
-    job = addJob(doc, crop, seed, banana ? "smart object" : !upscale ? "inpaint" : whole ? "new document" : "smart object");
-    const progress = (value, max) => (banana ? `${doing} · ${value} of ${max} done` : `${doing} · step ${value} of ${max}`);
-    // Nano Banana results show up one by one, before the run ends; until then they
-    // preview with the plain selection as their mask.
-    job.earlyMask = canvas.mask;
-    const early = async (index, total, ref) => {
-      try {
-        addThumb(job, await state.client.view(ref));
-        if (job.images.length === 1 && settings.autoPreview) preview(job, 0);
-      } catch (_) {
-        // the full set still comes at the end
-      }
-    };
+    const generating = tiled ? "Generating · tiled" : banana ? `Waiting for Magnific${size ? " · " + size : ""}` : "Generating";
+    const progress = (doing, value, max) => (banana ? `${doing} · ${value} of ${max} done` : `${doing} · step ${value} of ${max}`);
+    const images = [];
+    const masks = [];
     const notices = [];
-    const client = state.client;
-    const entry = await client.wait(id, (f, value, max) => setBusy(true, f, max ? progress(value, max) : doing + "…"), early, (text) => notices.push(text));
-    state.runId = null;
-    state.runClient = null;
-    show($("cancel"), false); // finished on the server; only the download is left
-    const images = await client.outputImages(entry, state.info.outputs);
-    job.masks = await client.outputImages(entry, state.info.outputs, "gpc_masks");
+    for (let run = 0; run < runs; run++) {
+      const prompt = build(state.template, {
+        values: state.values,
+        seed: (seed + run) % 2 ** 32,
+        canvas: { image: toBase64(canvas.image), mask: toBase64(canvas.mask) },
+        references,
+      });
+      const doing = runs > 1 ? `${generating} ${run + 1} of ${runs}` : generating;
+      setBusy(true, run / runs, tiled ? "Queued · tiled, about a minute" : banana ? doing + "…" : "Queued…");
+      const id = await state.client.queue(prompt);
+      state.runId = id;
+      state.runClient = state.client;
+      show($("cancel"), true); // ComfyUI owns the job now, so it can be stopped
+      // Nano Banana results are larger than the crop: keep them as smart objects.
+      if (!job) job = addJob(doc, crop, seed, banana ? "smart object" : !upscale ? "inpaint" : whole ? "new document" : "smart object");
+      // Nano Banana results show up one by one, before the run ends; until then they
+      // preview with the plain selection as their mask.
+      job.earlyMask = canvas.mask;
+      const early = async (index, total, ref) => {
+        try {
+          addThumb(job, await state.client.view(ref));
+          if (job.images.length === 1 && settings.autoPreview) preview(job, 0);
+        } catch (_) {
+          // the full set still comes at the end
+        }
+      };
+      const client = state.client;
+      const entry = await client.wait(id, (f, value, max) => setBusy(true, (run + f) / runs, max ? progress(doing, value, max) : doing + "…"), early, (text) => notices.push(text));
+      state.runId = null;
+      state.runClient = null;
+      show($("cancel"), false); // finished on the server; only the download is left
+      images.push(...(await client.outputImages(entry, state.info.outputs)));
+      masks.push(...(await client.outputImages(entry, state.info.outputs, "gpc_masks")));
+      job.masks = masks;
+      if (run < runs - 1) {
+        // Show each run's results while the next one runs.
+        while (job.thumbs.length < images.length) addThumb(job, images[job.thumbs.length]);
+        if (run === 0 && settings.autoPreview) await preview(job, 0);
+      }
+    }
     setBusy(false);
     if (!images.length) message("The template finished without output images.", true);
     else if (notices.length) message(notices.join("\n"), true);

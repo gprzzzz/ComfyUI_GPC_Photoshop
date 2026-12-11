@@ -45,6 +45,10 @@ function describe(template) {
   controls.sort(byId);
 
   const seeds = of(MARKERS.seed).map((n) => ({ id: n.id, value: plain(n.inputs.seed) ?? 0 }));
+  // A Batch control no node reads is the panel's: it queues one run per result
+  // (for models that refuse a batch, like MiniMax H3 Image).
+  const read = new Set(nodes.flatMap((n) => Object.values(n.inputs || {}).filter(Array.isArray).map((link) => String(link[0]))));
+  const runs = controls.find((c) => c.kind === "int" && c.label === "Batch" && !read.has(c.id)) || null;
   // Nano Banana takes the canvas as image 1 and the slots after it.
   const magnific = of(MARKERS.magnific);
   const references = nodes
@@ -65,7 +69,7 @@ function describe(template) {
   // The panel tab it's listed under; templates from before tabs go by placement.
   const declared = plain(outputs[0].inputs.mode);
   const mode = MODES.some((m) => m.id === declared) ? declared : placement === "upscaled" ? "upscale" : "edit";
-  return { canvas: canvas[0].id, outputs: outputs.map((n) => n.id), controls, seeds, references, imageOffset, placement, mode };
+  return { canvas: canvas[0].id, outputs: outputs.map((n) => n.id), controls, seeds, runs, references, imageOffset, placement, mode };
 }
 
 // The panel's tabs, in order.

@@ -18,6 +18,15 @@ test("describe finds the Klein template's markers", () => {
   assert.deepStrictEqual(visible, ["Batch", "Strength"]);
 });
 
+test("a Batch no node reads is done by the panel, one run per result", () => {
+  assert.strictEqual(describe(klein).runs, null); // Klein's Batch feeds RepeatLatentBatch
+  const unread = JSON.parse(JSON.stringify(klein));
+  for (const node of Object.values(unread)) {
+    for (const [key, value] of Object.entries(node.inputs)) if (Array.isArray(value) && value[0] === "44") node.inputs[key] = 1;
+  }
+  assert.deepStrictEqual([describe(unread).runs.id, describe(unread).runs.label], ["44", "Batch"]);
+});
+
 test("build fills markers and leaves the template untouched", () => {
   const prompt = build(klein, {
     values: { 50: "a potted grass", 44: 3.4, 46: 0.8 },
