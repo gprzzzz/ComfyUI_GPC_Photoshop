@@ -140,6 +140,20 @@ test("an upscaled result is placed to fit the crop, keeping its pixels", async (
   delete global.window;
 });
 
+test("a result not quite in the crop's proportions is stretched to fill the crop", async () => {
+  const calls = [];
+  global.window = { __adobe_cep__: { evalScript: (script, done) => (calls.push(script), done("7")) } };
+  const bridge = require("../../photoshop/src/photoshop.js");
+  const png = fs.readFileSync(path.join(__dirname, "fixtures", "rgba_margin_c1.png")); // 53x37, visible 7,5 to 41,30
+  // Half the width but 20/37 of the height, as when a model snapped its size to a multiple.
+  const crop = { left: 10, top: 20, right: 10 + 26.5, bottom: 20 + 20 };
+  await bridge.place(png, { docId: 1, crop, resolution: 72, name: "u" });
+  const vis = JSON.parse(calls[0].match(/,(\[[^\]]*\]),/)[1]);
+  const want = [3.5, (5 * 20) / 37, 20.5, (30 * 20) / 37];
+  vis.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 1e-9, `vis ${vis}`));
+  delete global.window;
+});
+
 test("gpcPlace with a mask: the mask's layer lands on the crop, becomes the layer mask, and the selection stays", () => {
   const ps = fakePhotoshop({ selection: [1, 2, 3, 4] });
   const doc = ps.app.activeDocument;

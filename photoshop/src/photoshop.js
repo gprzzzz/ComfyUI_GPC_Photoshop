@@ -63,16 +63,20 @@ let resultCount = 0;
 // PNG), it becomes the layer's mask over the crop. Resolves to the new layer's id.
 async function place(buffer, { docId, crop, resolution, name, replaceId = 0, mask = null }) {
   const width = Buffer.from(buffer).readUInt32BE(16);
-  const scale = (crop.right - crop.left) / width; // 1 for an inpaint result
-  // A higher resolution makes Place land the image at the crop's size.
-  const png = setResolution(Buffer.from(buffer), (resolution || 72) / scale);
+  const height = Buffer.from(buffer).readUInt32BE(20);
+  // 1 for an inpaint result. Each axis on its own: a result worked at a size snapped to
+  // the model's multiple doesn't have quite the crop's proportions, and still has to fill it.
+  const scaleX = (crop.right - crop.left) / width;
+  const scaleY = (crop.bottom - crop.top) / height;
+  // A higher resolution makes Place land the image at about the crop's size; gpcPlace sizes it exactly.
+  const png = setResolution(Buffer.from(buffer), (resolution || 72) / scaleX);
   const v = visibleBounds(png);
   const file = temp(`result_${++resultCount}.png`);
   fs.writeFileSync(file, png);
   const maskFile = mask ? temp(`result_${resultCount}_mask.png`) : null;
   if (mask) fs.writeFileSync(maskFile, Buffer.from(mask));
   try {
-    const vis = [v.left, v.top, v.right, v.bottom].map((n) => n * scale);
+    const vis = [v.left * scaleX, v.top * scaleY, v.right * scaleX, v.bottom * scaleY];
     const maskArgs = mask ? [maskFile, crop.right - crop.left, crop.bottom - crop.top] : [];
     return await host("gpcPlace", file, docId, crop.left, crop.top, vis, name, replaceId, ...maskArgs);
   } finally {
